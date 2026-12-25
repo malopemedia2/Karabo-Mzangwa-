@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Karabo</title>
+<meta name="claude:search" content="An interactive, romantic and funny love letter for Karabo. Play a few small games first: catch falling hearts, answer quick questions, measure how nervous you are, pick a date, then open the envelope and tap through a long, heartfelt letter that ends with an open door. Soft rose tones with a dark mode.">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg1:#fdf1f4;--bg2:#f5dfe6;--ink:#4a2b35;--muted:#8d6672;
+  --accent:#c2475e;--card:#fffaf9;--shadow:rgba(120,50,70,.20);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg1:#261a20;--bg2:#36232c;--ink:#f7e8ec;--muted:#c9a5b0;
+    --accent:#f08aa0;--card:#3a2a31;--shadow:rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg1:#261a20;--bg2:#36232c;--ink:#f7e8ec;--muted:#c9a5b0;
+  --accent:#f08aa0;--card:#3a2a31;--shadow:rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:radial-gradient(circle at 30% 20%,var(--bg2),var(--bg1) 70%);
+  color:var(--ink);font-family:"Georgia","Iowan Old Style","Palatino Linotype",serif;
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px;overflow-x:hidden;
+}
+.stage{display:none;width:min(580px,100%);text-align:center}
+.stage.active{display:block;animation:fade .8s ease}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.eyebrow{font-family:"Helvetica Neue",Arial,sans-serif;letter-spacing:.25em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-bottom:14px}
+h1{font-weight:normal;font-size:clamp(30px,8vw,46px);line-height:1.15;margin-bottom:10px}
+h1 em,h2 em{color:var(--accent);font-style:italic}
+h2{font-weight:normal;font-size:clamp(22px,5vw,28px);line-height:1.3;margin-bottom:22px}
+.lead{color:var(--muted);font-style:italic;margin-bottom:30px}
+.btn{
+  font-family:inherit;font-size:17px;padding:12px 28px;border-radius:999px;
+  border:2px solid var(--accent);background:var(--accent);color:#fff;
+  cursor:pointer;transition:transform .2s ease,background .2s ease;margin:6px;
+}
+.btn:hover{transform:translateY(-2px);background:var(--ink);border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent);color:#fff}
+.btn[hidden]{display:none}
+.reply{min-height:28px;font-style:italic;color:var(--muted);margin:16px 0;line-height:1.5}
+
+/* Catch game */
+#arena{position:relative;height:340px;margin:0 auto 18px;border-radius:18px;background:var(--card);box-shadow:0 14px 36px var(--shadow);overflow:hidden;touch-action:manipulation}
+.falling{position:absolute;bottom:-50px;font-size:30px;cursor:pointer;user-select:none;animation:rise 4.5s linear forwards;background:none;border:0;-webkit-tap-highlight-color:transparent;line-height:1}
+@keyframes rise{to{transform:translateY(-400px)}}
+.falling.caught{animation:pop .3s ease forwards}
+@keyframes pop{to{transform:scale(1.8);opacity:0}}
+#score{font-family:"Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-bottom:12px;min-height:22px}
+
+/* Options */
+.options{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+
+/* Nervous meter */
+.meter{width:min(420px,100%);margin:10px auto 6px;accent-color:var(--accent)}
+#nervLabel{font-size:20px;min-height:60px;margin-top:14px;color:var(--accent);font-style:italic}
+.pct{font-family:"Helvetica Neue",Arial,sans-serif;color:var(--muted);font-size:14px}
+
+/* Envelope */
+#envelope{position:relative;width:min(300px,80vw);height:200px;margin:10px auto 40px;cursor:pointer;transition:transform .4s ease;-webkit-tap-highlight-color:transparent}
+#envelope:hover{transform:translateY(-4px)}
+#envelope:focus-visible{outline:2px solid var(--accent);outline-offset:8px;border-radius:8px}
+.env-body{position:absolute;inset:0;background:var(--card);border-radius:10px;box-shadow:0 18px 40px var(--shadow);overflow:hidden}
+.env-body::before{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 49.5%,rgba(194,71,94,.12) 50%,transparent 50.5%),linear-gradient(to top left,transparent 49.5%,rgba(194,71,94,.12) 50%,transparent 50.5%)}
+.flap{position:absolute;top:0;left:0;right:0;height:50%;background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .8s cubic-bezier(.6,0,.3,1),z-index 0s .4s;z-index:3}
+.seal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;z-index:4;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:opacity .3s}
+#envelope.open .flap{transform:rotateX(180deg);z-index:1}
+#envelope.open .seal{opacity:0}
+.hint{position:absolute;bottom:-32px;left:0;right:0;text-align:center;font-family:"Helvetica Neue",Arial,sans-serif;font-size:13px;color:var(--muted);transition:opacity .3s}
+#envelope.open .hint{opacity:0}
+
+/* Letter */
+#letter{width:min(600px,100%);margin:0 auto;text-align:left;background:var(--card);border-radius:14px;box-shadow:0 20px 50px var(--shadow);padding:44px 36px 40px;cursor:pointer;user-select:none}
+#letter p{font-size:18.5px;line-height:1.75;margin-bottom:18px;opacity:0;transform:translateY(8px);transition:opacity .8s ease,transform .8s ease}
+#letter p.in{opacity:1;transform:none}
+#letter .dear{font-style:italic;color:var(--accent);font-size:21px}
+#letter .sign{margin-top:22px;font-style:italic;color:var(--muted)}
+#letter .closing{margin-top:26px;padding-top:22px;border-top:1px solid var(--shadow);font-size:21px;font-style:italic;color:var(--accent);text-align:center;line-height:1.5}
+#turnHint{font-family:"Helvetica Neue",Arial,sans-serif;font-size:13px;color:var(--muted);margin-top:14px;letter-spacing:.05em;transition:opacity .5s}
+
+/* Hearts */
+.heart{position:fixed;bottom:-40px;pointer-events:none;font-size:22px;animation:rise2 3.2s ease-out forwards;z-index:10}
+.burst{position:fixed;pointer-events:none;font-size:20px;animation:burst 1s ease-out forwards;z-index:10}
+@keyframes rise2{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+@media (prefers-reduced-motion: reduce){
+  .stage.active,.falling,.heart,.burst{animation:none}
+  #letter p{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Intro -->
+<section class="stage active" id="s1">
+  <p class="eyebrow">A small note, in a few parts</p>
+  <h1>Hello, <em>Karabo</em></h1>
+  <p class="lead">Before the letter, I'd like to play a few little games with you.<br>Nothing serious. Just a warm-up.</p>
+  <button class="btn" data-go="s2">Let's play</button>
+  <button class="btn ghost" id="runaway">Maybe later</button>
+</section>
+
+<!-- Game one: catch hearts -->
+<section class="stage" id="s2">
+  <p class="eyebrow">Game one</p>
+  <h2>Catch <em>five</em> hearts for me.</h2>
+  <div id="score">0 / 5</div>
+  <div id="arena" aria-label="Tap the falling hearts"></div>
+  <button class="btn" id="nextHearts" hidden data-go="s3">Next</button>
+</section>
+
+<!-- Game two: quick questions -->
+<section class="stage" id="s3">
+  <p class="eyebrow">Game two</p>
+  <h2 id="qText">Coffee or tea?</h2>
+  <div class="options" id="qOpts"></div>
+  <div class="reply" id="quizReply"></div>
+  <button class="btn" id="nextQuiz" hidden data-go="s3b">Next</button>
+</section>
+
+<!-- Game three: nervous meter -->
+<section class="stage" id="s3b">
+  <p class="eyebrow">Game three</p>
+  <h2>How <em>nervous</em> am I right now?</h2>
+  <input type="range" class="meter" id="nerv" min="0" max="100" value="50" aria-label="Nervousness level">
+  <div class="pct" id="nervPct">50%</div>
+  <div id="nervLabel"></div>
+  <button class="btn" data-go="s3c">Next</button>
+</section>
+
+<!-- Game four: pick a date -->
+<section class="stage" id="s3c">
+  <p class="eyebrow">Game four</p>
+  <h2>Pick our <em>first</em> date.</h2>
+  <div class="options" id="dateOpts"></div>
+  <div class="reply" id="dateReply"></div>
+  <button class="btn" id="nextDate" hidden data-go="s4">Next</button>
+</section>
+
+<!-- Envelope -->
+<section class="stage" id="s4">
+  <p class="eyebrow">Last step</p>
+  <h2>Now, the <em>letter</em>.</h2>
+  <div id="envelope" role="button" tabindex="0" aria-label="Open the letter">
+    <div class="env-body"></div>
+    <div class="flap"></div>
+    <div class="seal" aria-hidden="true">♥</div>
+    <div class="hint">tap to open</div>
+  </div>
+</section>
+
+<!-- Letter: tap to keep reading -->
+<section class="stage" id="letterStage">
+  <article id="letter" aria-live="polite">
+    <p class="dear">Dear Karabo,</p>
+    <p>I want to tell you something before you decide this is a prank, a dare, or a message meant for someone else who also has a name that starts with a K. It is not any of those. It is me, and I have started this letter about twelve times. Four drafts were too formal. Three were too poetic, which is a problem, because I am not a poet. I just trip over sentences like they are loose shoelaces. One draft was only the word "hi," repeated until it looked like a ringtone.</p>
+    <p>So here is the honest version.</p>
+    <p>I like you. I have liked you for a while now, and it has reached the point where I notice when you walk into a room before I notice the room itself. Not in a dramatic way. In the quiet way, where I check whether you're there and then pretend I was not checking.</p>
+    <p>You laugh properly. Not the polite laugh people use to end a conversation, but the real one, where you forget to cover your mouth and somebody nearby pretends not to stare. I have no idea how one person can be that easy to be around, but you are, and I have spent far more time than is healthy trying to work out how you do it.</p>
+    <p>You are also kind to people who cannot do anything for you in return. I notice that. It is one of the things I think about when I am trying to decide whether I'm being brave or just nosy. (It is both. Mostly brave, I promise.)</p>
+    <p>I know feelings can be inconvenient, and I don't want this to land on you like a backpack full of bricks. I am not writing to put pressure on you, and I am not expecting you to read this and suddenly feel something specific. I would never want you to be nice just because someone was honest. If the answer is no, I'll be fine. I'll still say hello. I'll still remember how much I enjoyed walking with you through the kotas. I'll be the one pretending not to notice when you laugh at my jokes, which will involve a lot of pretending, so bring patience.</p>
+    <p>If the answer is something uncertain, or a "maybe later," I'd like that too. I'm good at waiting, as long as the waiting comes with the occasional text.</p>
+    <p>And if you are willing, here is what I would love: coffee, or a walk, or whatever you like. No big plans, no dramatic gestures, no reservations at a place with candles and a waiter who whispers. Just an hour where we talk and find out whether the thing I have been noticing is as nice in person as it is in my head. My head is not always a reliable narrator, so I'd like a second opinion.</p>
+    <p>You can take your time with this. Honestly, take a week. I'll be over here being patient in the most anxious way possible, checking my phone the way other people check the weather.</p>
+    <p class="sign">With all my heart, and a slightly embarrassing amount of nerves,<br>&mdash; your friend who has been trying to find the right words for a while</p>
+    <p class="closing">I'm not asking you to like me back or anything.<br>I'm just leaving the door open for options.</p>
+  </article>
+  <div id="turnHint">tap anywhere to keep reading</div>
+</section>
+
+<script>
+(function(){
+  const sections = {};
+  ['s1','s2','s3','s3b','s3c','s4','letterStage'].forEach(function(id){
+    sections[id] = document.getElementById(id);
+  });
+
+  function go(id){
+    Object.values(sections).forEach(function(el){ el.classList.remove('active'); });
+    const el = sections[id];
+    if (!el) return;
+    el.classList.add('active');
+    if (id === 's2') startCatch();
+    if (id === 's3') startQuiz();
+    if (id === 's3c') startDates();
+    if (id === 's4') bindEnvelope();
+    if (id === 'letterStage') startLetter();
+  }
+
+  document.querySelectorAll('[data-go]').forEach(function(btn){
+    btn.addEventListener('click', function(){ go(btn.getAttribute('data-go')); });
+  });
+
+  function reply(el, text){ el.textContent = text; }
+
+  /* Playful: the 'Maybe later' button runs away from you */
+  const ru = document.getElementById('runaway');
+  const dodgeWords = ['Maybe later','Nope','Still no','Too slow','Almost','Try again'];
+  let dodges = 0;
+  function dodge(){
+    dodges++;
+    ru.style.position = 'relative';
+    ru.style.left = (Math.random()*160 - 80) + 'px';
+    ru.style.top = (Math.random()*50 - 25) + 'px';
+    ru.textContent = dodges > 4 ? 'Okay, you win' : dodgeWords[Math.floor(Math.random()*dodgeWords.length)];
+  }
+  ru.addEventListener('mouseenter', dodge);
+  ru.addEventListener('touchstart', function(e){ e.preventDefault(); dodge(); }, {passive:false});
+  ru.addEventListener('click', function(){
+    if (dodges > 4){ go('s2'); } else { dodge(); }
+  });
+
+  /* Game one: catch five hearts */
+  const arena = document.getElementById('arena');
+  const score = document.getElementById('score');
+  const nextHearts = document.getElementById('nextHearts');
+  let caught = 0, spawner = null;
+  const glyphs = ['♥','❤','💗','💕','💖'];
+
+  function spawnHeart(){
+    const h = document.createElement('button');
+    h.className = 'falling';
+    h.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+    h.style.left = (8 + Math.random()*80) + '%';
+    h.style.color = ['#c2475e','#f08aa0','#e0607a'][Math.floor(Math.random()*3)];
+    h.setAttribute('aria-label','Catch heart');
+    h.addEventListener('click', function(){
+      if (h.classList.contains('caught') || caught >= 5) return;
+      h.classList.add('caught');
+      caught++;
+      score.textContent = caught + ' / 5';
+      setTimeout(function(){ h.remove(); }, 300);
+      if (caught >= 5){
+        clearInterval(spawner);
+        score.textContent = 'You caught all five. Lucky you.';
+        nextHearts.hidden = false;
+      }
+    });
+    arena.appendChild(h);
+    setTimeout(function(){ if (h.isConnected && !h.classList.contains('caught')) h.remove(); }, 4600);
+  }
+
+  function startCatch(){
+    if (spawner) return;
+    caught = 0;
+    score.textContent = '0 / 5';
+    nextHearts.hidden = true;
+    spawnHeart();
+    spawner = setInterval(spawnHeart, 650);
+  }
+
+  /* Game two: quick questions */
+  const questions = [
+    { q: 'Coffee or tea?', opts: [
+      ['Coffee', 'Bold choice. I respect someone with strong opinions and a reliable caffeine habit.'],
+      ['Tea', 'Calm, thoughtful, and clearly a person who knows how to slow down. Noted.'],
+      ['Both, obviously', 'A person of excellent taste and no need for a fight. I approve.']
+    ]},
+    { q: 'Rainy day or sunny day?', opts: [
+      ['Rainy', 'Cozy, dramatic, and secretly my favourite too. We have a lot in common.'],
+      ['Sunny', 'Bright and full of energy. I can see why people want to be near you.'],
+      ['Whatever makes a good walk', 'Practical, open-minded, and far too good at giving answers that make me smile.']
+    ]}
+  ];
+  let qi = 0;
+  const qText = document.getElementById('qText');
+  const qOpts = document.getElementById('qOpts');
+  const quizReply = document.getElementById('quizReply');
+  const nextQuiz = document.getElementById('nextQuiz');
+
+  function startQuiz(){ qi = 0; renderQuestion(); }
+
+  function renderQuestion(){
+    const item = questions[qi];
+    qText.textContent = item.q;
+    reply(quizReply, '');
+    nextQuiz.hidden = true;
+    qOpts.innerHTML = '';
+    item.opts.forEach(function(opt){
+      const b = document.createElement('button');
+      b.className = 'btn ghost';
+      b.textContent = opt[0];
+      b.addEventListener('click', function(){
+        reply(quizReply, opt[1]);
+        Array.prototype.forEach.call(qOpts.children, function(c){ c.disabled = true; });
+        if (qi < questions.length - 1){
+          setTimeout(function(){ qi++; renderQuestion(); }, 2400);
+        } else {
+          nextQuiz.hidden = false;
+        }
+      });
+      qOpts.appendChild(b);
+    });
+  }
+
+  /* Game three: nervous meter */
+  const nerv = document.getElementById('nerv');
+  const nervPct = document.getElementById('nervPct');
+  const nervLabel = document.getElementById('nervLabel');
+  function nervText(v){
+    if (v <= 20) return 'Calm. Suspiciously calm.';
+    if (v <= 50) return 'A little nervous. Normal for a brave person.';
+    if (v <= 80) return 'Quite nervous. I have reorganized my sock drawer twice and given the socks names.';
+    return 'Please don\u2019t tell anyone how nervous I am.';
+  }
+  function updateNerv(){
+    nervPct.textContent = nerv.value + '%';
+    nervLabel.textContent = nervText(Number(nerv.value));
+  }
+  nerv.addEventListener('input', updateNerv);
+  updateNerv();
+
+  /* Game four: pick a date */
+  const dateOpts = document.getElementById('dateOpts');
+  const dateReply = document.getElementById('dateReply');
+  const nextDate = document.getElementById('nextDate');
+  const dates = [
+    ['A walk through the kotas', 'Excellent. Good shoes, good company, and a snack I will pretend I did not want.'],
+    ['Coffee and a long talk', 'Solid. I will bring my best listening face and possibly too many questions.'],
+    ['Surprise me', 'Brave. I will plan something and try to keep the surprise to a reasonable level.']
+  ];
+  let dateDone = false;
+  function startDates(){
+    if (dateOpts.children.length) return;
+    dates.forEach(function(d){
+      const b = document.createElement('button');
+      b.className = 'btn ghost';
+      b.textContent = d[0];
+      b.addEventListener('click', function(){
+        reply(dateReply, d[1]);
+        Array.prototype.forEach.call(dateOpts.children, function(c){ c.disabled = true; });
+        nextDate.hidden = false;
+        dateDone = true;
+      });
+      dateOpts.appendChild(b);
+    });
+  }
+
+  /* Envelope */
+  const envelope = document.getElementById('envelope');
+  let bound = false, opened = false;
+  function bindEnvelope(){
+    if (bound) return;
+    bound = true;
+    envelope.addEventListener('click', openEnvelope);
+    envelope.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openEnvelope(); }
+    });
+  }
+  function openEnvelope(){
+    if (opened) return;
+    opened = true;
+    envelope.classList.add('open');
+    setTimeout(function(){ go('letterStage'); }, 900);
+  }
+
+  /* Letter: tap anywhere to reveal the next paragraph */
+  const letter = document.getElementById('letter');
+  const turnHint = document.getElementById('turnHint');
+  const paras = Array.prototype.slice.call(letter.querySelectorAll('p'));
+  let shown = 0, started = false;
+
+  function startLetter(){
+    if (started) return;
+    started = true;
+    revealNext();
+  }
+
+  function revealNext(){
+    if (shown >= paras.length) return;
+    paras[shown].classList.add('in');
+    shown++;
+    turnHint.textContent = shown < paras.length ? 'tap anywhere, you nosy reader (' + shown + ' of ' + paras.length + ' paragraphs so far)' : '';
+    if (shown === paras.length){
+      turnHint.style.opacity = '0';
+      setTimeout(burstHearts, 600);
+    }
+  }
+
+  letter.addEventListener('click', function(e){
+    if (shown < paras.length){
+      revealNext();
+      burstAt(e.clientX, e.clientY);
+    }
+  });
+
+  function burstAt(x, y){
+    const b = document.createElement('span');
+    b.className = 'burst';
+    b.textContent = '♥';
+    b.style.left = x + 'px';
+    b.style.top = y + 'px';
+    b.style.color = '#c2475e';
+    b.style.setProperty('--dx', (Math.random()*60 - 30) + 'px');
+    b.style.setProperty('--dy', (-40 - Math.random()*40) + 'px');
+    document.body.appendChild(b);
+    setTimeout(function(){ b.remove(); }, 1000);
+  }
+
+  function burstHearts(){
+    let i = 0;
+    const t = setInterval(function(){
+      const h = document.createElement('span');
+      h.className = 'heart';
+      h.textContent = ['♥','❤','♡'][Math.floor(Math.random()*3)];
+      h.style.left = (Math.random()*100) + '%';
+      h.style.color = ['#c2475e','#f08aa0','#e0607a'][Math.floor(Math.random()*3)];
+      document.body.appendChild(h);
+      setTimeout(function(){ h.remove(); }, 3500);
+      if (++i >= 18) clearInterval(t);
+    }, 150);
+  }
+})();
+</script>
+</body>
+</html>
